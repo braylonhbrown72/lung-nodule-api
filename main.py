@@ -16,10 +16,14 @@ import tempfile
 
 from fastapi import FastAPI, File, HTTPException, UploadFile
 from fastapi.responses import FileResponse
+from fastapi.staticfiles import StaticFiles
 
 from model import load_model, predict
 
 app = FastAPI(title="Lung Nodule Classifier API")
+
+# Serve files in the static folder (like the sample scans) at /static/...
+app.mount("/static", StaticFiles(directory="static"), name="static")
 
 # Load the trained model once, when the server starts (not on every request)
 model = load_model("nodule_cnn_3D_best.pth")

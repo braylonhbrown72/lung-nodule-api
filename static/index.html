@@ -43,6 +43,8 @@
   .scale span { position: absolute; }
   .scale .t { left: 70%; transform: translateX(-50%); }
   .scale .end { right: 0; }
+  .samples { margin-top: 12px; text-align: center; font-size: 14px; color: var(--muted); }
+  .samples a { color: var(--accent); font-weight: 600; text-decoration: none; }
   .error { margin-top: 18px; color: var(--malignant); font-size: 14px; display: none; }
   .note { margin-top: 28px; font-size: 12px; color: var(--muted); line-height: 1.5; }
 </style>
@@ -58,6 +60,12 @@
     </div>
 
     <button id="go" disabled>Classify</button>
+
+    <div class="samples">
+      No scan? Try a sample:
+      <a href="#" data-sample="malignant_example.nii.gz">malignant</a> ·
+      <a href="#" data-sample="benign_example.nii.gz">benign</a>
+    </div>
 
     <div class="error" id="error"></div>
 
@@ -81,7 +89,20 @@
     button.disabled = !fileInput.files.length;
   });
 
-  button.addEventListener("click", async () => {
+  button.addEventListener("click", () => classify(fileInput.files[0], fileInput.files[0].name));
+
+  // Sample buttons: download a built-in example scan, then classify it
+  document.querySelectorAll("[data-sample]").forEach(link => {
+    link.addEventListener("click", async (e) => {
+      e.preventDefault();
+      const name = link.dataset.sample;
+      const response = await fetch("/static/samples/" + name);
+      const blob = await response.blob();
+      classify(blob, name);
+    });
+  });
+
+  async function classify(file, name) {
     errorBox.style.display = "none";
     resultBox.style.display = "none";
     button.disabled = true;
@@ -89,7 +110,7 @@
 
     // Send the file to the API, the same way the /docs page did
     const form = new FormData();
-    form.append("file", fileInput.files[0]);
+    form.append("file", file, name);
 
     try {
       const response = await fetch("/predict", { method: "POST", body: form });
@@ -110,10 +131,10 @@
       errorBox.textContent = err.message;
       errorBox.style.display = "block";
     } finally {
-      button.disabled = false;
+      button.disabled = !fileInput.files.length;
       button.textContent = "Classify";
     }
-  });
+  }
 </script>
 </body>
 </html>
